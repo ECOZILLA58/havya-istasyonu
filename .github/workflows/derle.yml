@@ -17,7 +17,7 @@ env:
   ADRES: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
 jobs:
   derle:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
