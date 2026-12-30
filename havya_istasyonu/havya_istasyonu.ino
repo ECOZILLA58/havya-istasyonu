@@ -155,6 +155,7 @@ static KanalGor kanalOku(int k)
     g.kisUykusu = (b.durum == HV_UYKU && b.standda && b.hedef == 0);
     g.ayi = b.durum == HV_ISINIYOR ? AYI_HALTER
           : b.durum == HV_HAZIR ? AYI_KAYNAKCI
+          : b.durum == HV_UC_YOK ? AYI_OLU_TAKLIDI
           : b.durum != HV_UYKU ? AYI_YOK
           : g.kisUykusu ? AYI_KIS_UYKUSU
           : (b.ritim != 0 || b.sicaklik > HAVYA_UYKU + 20) ? AYI_SOLUKLANAN : AYI_UYUKLAYAN;
@@ -472,12 +473,74 @@ static void kaynakciAyi(LGFX_Sprite &s, int cx, int y, uint16_t zemin)
   }
 }
 
+// Olu taklidi yapan ayi (uc takili degil): sirtustu yatar, dili disarida. Sinek burnuna konunca ayagi seyirir,
+// arada tek gozunu acip "gittiler mi" diye bakar. cx: orta, y: zemin
+static void oluAyi(LGFX_Sprite &s, int cx, int y, uint16_t zemin)
+{
+  const uint32_t t = millis(), e = t % 8000;
+  const bool bakiyor = e >= 5400 && e < 7200;                     // tek goz acik
+  const bool kondu = e >= 2600 && e < 4200;                       // sinek burunda
+  const int seyir = (kondu && e >= 3300 && ((e / 90) & 1)) ? 1 : 0;   // sinek gidiklayinca ayak titrer
+  const int hx = cx - 19, hy = y - 11, bx = cx + 10;
+
+  s.fillEllipse(cx, y - 1, 32, 2, karistir(zemin, TFT_BLACK, 90));            // golge
+  s.fillCircle(bx + 19, y - 5, 3, KURK_KOYU);                                 // kuyruk
+  static const int8_t BX[4] = { -8, -2, 8, 14 }, BY[4] = { -28, -25, -28, -25 };
+  for (int i = 1; i < 4; i += 2) {                                            // arkadaki bacaklar
+    const int px = bx + BX[i], py = y + BY[i];
+    s.fillRect(px - 2, py, 5, 12, KURK_KOYU);
+    s.fillCircle(px, py, 3, KURK_KOYU);
+  }
+  s.fillEllipse(bx, y - 9, 19, 8, KURK);                                      // govde, gobek yukarida
+  s.fillEllipse(bx + 2, y - 13, 12, 4, BURUN);
+  for (int i = 0; i < 4; i += 2) {                                            // ondeki bacaklar havada
+    const int px = bx + BX[i] + (i == 2 ? seyir : 0), py = y + BY[i];
+    s.fillRect(px - 3, py, 7, 15, KURK);
+    s.fillCircle(px, py, 4, KURK_KOYU);
+    s.fillCircle(px, py, 2, BURUN);
+  }
+  for (int i = -1; i <= 1; i += 2) {                                          // yana yatmis bas: kulaklar solda
+    s.fillCircle(hx - 7, hy + i * 7, 3, KURK_KOYU);
+    s.fillCircle(hx - 7, hy + i * 7, 1, BURUN);
+  }
+  s.fillEllipse(hx, hy, 9, 10, KURK);
+  s.fillEllipse(hx + 4, hy, 4, 5, BURUN);
+  s.fillEllipse(hx + 2, hy, 1, 2, SIYAH);                                     // burun
+  s.fillRect(hx + 5, hy - 1, 2, 4, SIYAH);                                    // agiz ve sarkan dil
+  s.fillRect(hx + 5, hy + 3, 3, 5, C_PEMBE);
+  s.drawPixel(hx + 6, hy + 8, C_PEMBE);
+  for (int i = -1; i <= 1; i += 2) {                                          // gozler: X
+    const int gx = hx - 3, gy = hy + i * 5;
+    if (i < 0 && bakiyor) {
+      s.fillCircle(gx, gy, 2, TFT_WHITE);
+      const int bak = e < 5900 ? -1 : e < 6400 ? 1 : 0;                       // sola, saga, sana
+      s.fillRect(gx + bak, gy - 1, 2, 2, SIYAH);
+    } else {
+      s.drawLine(gx - 2, gy - 2, gx + 2, gy + 2, SIYAH);
+      s.drawLine(gx - 2, gy + 2, gx + 2, gy - 2, SIYAH);
+    }
+  }
+  if (e < 5200) {                                                             // sinek: gelir, burna konar, kacar
+    float sx = hx + 2, sy = hy - 3;
+    if (!kondu) {
+      const float u = e < 2600 ? 1 - e / 2600.0f : (e - 4200) / 1000.0f;
+      sx += u * 46 + 5 * sinf(e / 130.0f) * min(1.0f, u * 4);
+      sy -= u * 16 + 4 * sinf(e / 90.0f) * min(1.0f, u * 4);
+      sy = max(sy, (float)(y - 34));
+    }
+    const int ix = (int)sx, iy = (int)sy;
+    s.fillRect(ix, iy, 2, 2, C_YAZI);
+    if (!kondu && ((t / 60) & 1)) { s.drawPixel(ix - 1, iy - 1, C_SOLUK); s.drawPixel(ix + 2, iy - 1, C_SOLUK); }
+  }
+}
+
 // Duruma uygun ayiyi cizer. cx: orta, y: zemin; en fazla 72 x 35 piksel
 static void ayiCiz(LGFX_Sprite &s, Ayi a, int cx, int y, uint16_t zemin)
 {
   if (a == AYI_KIS_UYKUSU)  uyuyanAyi(s, cx - 33, y, zemin);
   else if (a == AYI_HALTER) halterAyi(s, cx, y, zemin);
   else if (a == AYI_KAYNAKCI) kaynakciAyi(s, cx, y, zemin);
+  else if (a == AYI_OLU_TAKLIDI) oluAyi(s, cx, y, zemin);
   else if (a != AYI_YOK)    oturanAyi(s, cx, y, zemin, a);
 }
 

@@ -175,7 +175,7 @@ static const int KAL_NOKTA[KAL_NOKTA_SAYISI] = { 200, 300, 400 };
 #define OTO_SURE_MS         300000     // 5 dk'da bitmezse iptal
 
 // ---------- Surum ve internetten guncelleme ----------
-#define SURUM                   23     // her yayinda bir artar; kart ancak bundan buyuk surumu indirir
+#define SURUM                   24     // her yayinda bir artar; kart ancak bundan buyuk surumu indirir
 #define GUN_DEPO "ECOZILLA58/havya-istasyonu"   // GitHub deposu (kullanici/depo)
 #define GUN_SAGLAM_MS        10000     // yeni yazilim bu kadar sorunsuz calisinca kalici sayilir
 
