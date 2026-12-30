@@ -40,21 +40,23 @@
 #define HAVYA_VARSAYILAN       320
 #define HAVYA_UYKU             150     // standdayken bu sicakliga iner
 // Calisirken standa konunca bekleme (uc omru + cabuk hazir olma). Son 3 molanin suresine bakilir:
-//   TEMPOLU   hepsi RITIM_KISA_SN'den kisa : RITIM_KISA_DUS kadar duser, RITIM_KISA_BEKLE_SN orada bekler
-//   KISA MOLA hepsi 1-5 dk ve birbirine yakin: RITIM_ORTA_DUS kadar duser, en uzun molanin biraz ustu kadar bekler
+//   TEMPOLU   hepsi RITIM_KISA_SN'den kisa : RITIM_KISA_DUS kadar duser, en uzun molanin biraz ustu kadar bekler (20-60 sn)
+//   KISA MOLA hepsi 1-3 dk ve birbirine yakin: RITIM_ORTA_SIC'e iner, en uzun molanin biraz ustu kadar bekler
 //   SEYREK    hepsi RITIM_UZUN_SN'den uzun : dogrudan HAVYA_UYKU
-//   belirsiz  (yeni basladi ya da duzensiz): INIS_ILK duser, INIS_YAVAS_DK yavas iner
+//   belirsiz  (yeni basladi ya da duzensiz): INIS_ILK duser, 1 dk yavas iner, sonra hizlanir (350'den 150'ye ~1.8 dk)
 // Bekleme bitince hepsi dakikada INIS_HIZLI derece ile HAVYA_UYKU'ya iner.
-#define HAVYA_INIS_ILK          30     // C
-#define HAVYA_INIS_YAVAS        40     // C/dk
-#define HAVYA_INIS_YAVAS_DK      2
-#define HAVYA_INIS_HIZLI        90     // C/dk
+// 150'den calisma sicakligina donus ~7 sn surdugu icin sicakta uzun beklemenin faydasi az, uca zarari cok.
+#define HAVYA_INIS_ILK          50     // C
+#define HAVYA_INIS_YAVAS        60     // C/dk
+#define HAVYA_INIS_YAVAS_DK      1
+#define HAVYA_INIS_HIZLI       120     // C/dk
 #define RITIM_KISA_SN           60
-#define RITIM_KISA_DUS          30     // C
-#define RITIM_KISA_BEKLE_SN     90
-#define RITIM_ORTA_EN_SN       300
-#define RITIM_ORTA_DUS         100     // C
-#define RITIM_UZUN_SN          240
+#define RITIM_KISA_DUS          50     // C
+#define RITIM_KISA_BEKLE_EN_AZ  20     // sn
+#define RITIM_KISA_BEKLE_EN_COK 60
+#define RITIM_ORTA_EN_SN       180
+#define RITIM_ORTA_SIC         200     // C
+#define RITIM_UZUN_SN          180
 #define RITIM_EN_AZ_SN           2     // bundan kisa stand temasi mola sayilmaz
 #define RITIM_YOKLAMA_MS      3000     // bundan kisa kaldirma sayilmaz (yoklama, temas titremesi)
 #define HAVYA_UYKU_KAPAT_DK     15     // standda bu kadar dakika kalirsa isitmayi keser

@@ -285,7 +285,7 @@ static void ritimSec(HavyaIc &h)
   if (!kRitim || h.molaSay < 2) return;            // ritim modu kapaliysa hep ayni kademeli inis
   float az = h.mola[0], cok = h.mola[0];
   for (int i = 1; i < h.molaSay; i++) { az = min(az, h.mola[i]); cok = max(cok, h.mola[i]); }
-  if (cok < RITIM_KISA_SN)       { h.ritim = 1; h.ritimBekle = RITIM_KISA_BEKLE_SN; }
+  if (cok < RITIM_KISA_SN)       { h.ritim = 1; h.ritimBekle = constrain(cok * 1.5f + 10, (float)RITIM_KISA_BEKLE_EN_AZ, (float)RITIM_KISA_BEKLE_EN_COK); }
   else if (az >= RITIM_UZUN_SN)  { h.ritim = 3; }
   else if (az >= RITIM_KISA_SN && cok <= RITIM_ORTA_EN_SN && cok <= 2.5f * az) {
     h.ritim = 2;
@@ -302,7 +302,7 @@ static int beklemeSicakligi(HavyaIc &h, uint32_t simdi)
     float yavas = min(sn, HAVYA_INIS_YAVAS_DK * 60.0f);
     s = h.inisSic - HAVYA_INIS_ILK - HAVYA_INIS_YAVAS * yavas / 60 - HAVYA_INIS_HIZLI * (sn - yavas) / 60;
   } else {
-    s = h.inisSic - (h.ritim == 1 ? RITIM_KISA_DUS : RITIM_ORTA_DUS);
+    s = h.ritim == 1 ? h.inisSic - RITIM_KISA_DUS : min(h.inisSic, (float)RITIM_ORTA_SIC);
     if (sn > h.ritimBekle) s -= HAVYA_INIS_HIZLI * (sn - h.ritimBekle) / 60;
   }
   if (s > HAVYA_UYKU) return (int)s;

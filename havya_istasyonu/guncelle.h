@@ -26,7 +26,9 @@ struct GunBilgi {
   int  yeniSurum;
   char mesaj[64];      // hata aciklamasi
   char aciklama[64];   // yeni surumde ne degisti
-  char ag[33];         // bagli olunan ag
+  char ag[33];         // baglanilan ag
+  bool bagli;          // Wi-Fi su an bagli
+  int8_t guc;          // dBm (bagliyken)
 };
 
 struct GunAg { char ad[33]; int8_t guc; bool sifreli; bool kayitli; };   // guc: dBm
@@ -40,6 +42,7 @@ void gunAgDene(const char *ad, const char *sifre); // baglan; olursa agi kaydet 
 void gunAgSec(const char *ad);                     // kayitli aga baglan, surumu sor
 void gunKontrol();                                 // kayitli aga baglan, surumu sor
 void gunIndir();                                   // yeni surumu indir, yaz, yeniden baslat
+bool gunKayitliAgVar();
 void gunKapat();                                   // Wi-Fi'yi kapat (is surerken bir sey yapmaz)
 void gunAcilisTamam();                             // yeni yazilim saglam calisiyor: eskisine donme
 int  gunGeriDonulen();                             // acilamayip geri donulen surum, yoksa 0

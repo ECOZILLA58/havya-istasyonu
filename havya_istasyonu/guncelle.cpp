@@ -180,7 +180,8 @@ static esp_http_client_handle_t httpAc(const char *dosya, int &boy, char *hata, 
   boy = esp_http_client_fetch_headers(h);
   const int kod = esp_http_client_get_status_code(h);
   if (kod != 200) {
-    snprintf(hata, hataBoy, kod == 404 ? "Yayinlanmis surum yok" : "Sunucu hatasi %d", kod);
+    snprintf(hata, hataBoy, kod == 404 ? "Dosya bulunamadi" : "Sunucu hatasi %d", kod);
+    boy = -kod;
     esp_http_client_close(h);
     esp_http_client_cleanup(h);
     return NULL;
@@ -197,7 +198,7 @@ static void surumSor()
   durumYaz(GUN_SORUYOR);
   if (!GUN_DEPO[0]) { durumYaz(GUN_HATA, "Guncelleme adresi girilmemis"); return; }
   esp_http_client_handle_t h = httpAc("surum.txt", boy, hata, sizeof hata);
-  if (!h) { durumYaz(GUN_HATA, hata); return; }
+  if (!h) { if (boy == -404) durumYaz(GUN_GUNCEL); else durumYaz(GUN_HATA, hata); return; }   // 404: hic yayin yok
   while (n < (int)sizeof metin - 1) {
     const int r = esp_http_client_read(h, metin + n, sizeof metin - 1 - n);
     if (r <= 0) break;
@@ -343,7 +344,18 @@ static void isBaslat(GunIs i)
 GunBilgi gunBilgi()
 {
   portENTER_CRITICAL(&gKilit); GunBilgi b = bilgi; portEXIT_CRITICAL(&gKilit);
+  b.bagli = wifiAcik && WiFi.status() == WL_CONNECTED;
+  b.guc = b.bagli ? WiFi.RSSI() : 0;
   return b;
+}
+
+bool gunKayitliAgVar()
+{
+  char ad[33], sifre[65];
+  bool var = false;
+  for (int i = 0; i < KAYIT_EN_COK && !var; i++) var = kayitOku(i, ad, sifre);
+  memset(sifre, 0, sizeof sifre);
+  return var;
 }
 
 bool gunMesgul()   { return is != IS_YOK; }

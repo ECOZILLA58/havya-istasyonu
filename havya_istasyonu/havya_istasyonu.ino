@@ -1109,6 +1109,13 @@ static void buyukDugme(LGFX_Sprite &s, const Kutu &k, const char *yazi, uint16_t
   s.drawString(yazi, k.x + k.w / 2, k.y + k.h / 2);
 }
 
+// Wi-Fi sinyal cubuklari (x: sol, y: en kisa cubugun ustu)
+static void sinyalCiz(LGFX_Sprite &s, int x, int y, int guc)
+{
+  const int cubuk = guc > -55 ? 4 : guc > -67 ? 3 : guc > -78 ? 2 : 1;
+  for (int c = 0; c < 4; c++) s.fillRect(x + c * 6, y - c * 4, 4, 5 + c * 4, c < cubuk ? C_YESIL : C_CIZGI);
+}
+
 static void guncelleCiz()
 {
   LGFX_Sprite &s = sKanal;
@@ -1123,8 +1130,20 @@ static void guncelleCiz()
   snprintf(t, sizeof t, "KARTTAKI SURUM %d", SURUM);
   s.drawString(t, 312, 26);
 
-  snprintf(t, sizeof t, b.ag[0] ? "WI-FI: %s" : "WI-FI AGI SEC", b.ag);
-  ayarDugmesi(s, K_GN_AG, t, C_CIZGI, mesgulum ? C_PASIF : C_YAZI);
+  // Ag satiri: solda ag adi, sagda baglanti durumu. Dokununca ag listesi acilir.
+  dugme(s, K_GN_AG, 0, 0, C_KART, b.bagli ? C_YESIL : C_CIZGI);
+  s.setTextDatum(textdatum_t::middle_left);
+  s.setFont(&fonts::Font2);
+  s.setTextColor(mesgulum && !b.bagli ? C_SOLUK : C_YAZI);
+  const char *agYazi = b.ag[0] ? b.ag : "WI-FI AGI SEC";
+  if (s.textWidth(agYazi) > 170) s.setFont(&fonts::Font0);               // uzun ag adi durum yazisina binmesin
+  s.drawString(agYazi, K_GN_AG.x + 12, K_GN_AG.y + 18);
+  const int sag = K_GN_AG.x + K_GN_AG.w;
+  s.setFont(&fonts::Font0);
+  s.setTextDatum(textdatum_t::middle_right);
+  s.setTextColor(b.bagli ? C_YESIL : b.durum == GUN_BAGLANIYOR ? C_SARI : C_SOLUK);
+  s.drawString(b.bagli ? "WI-FI BAGLI" : b.durum == GUN_BAGLANIYOR ? "BAGLANIYOR" : "BAGLI DEGIL", b.bagli ? sag - 40 : sag - 12, K_GN_AG.y + 18);
+  if (b.bagli) sinyalCiz(s, sag - 32, K_GN_AG.y + 22, b.guc);
 
   const char *buyuk = "", *kucuk = "";
   uint16_t renk = C_YAZI;
@@ -1134,7 +1153,7 @@ static void guncelleCiz()
     case GUN_TARIYOR:    buyuk = "Wi-Fi araniyor..."; break;
     case GUN_BAGLANIYOR: buyuk = "Baglaniyor..."; kucuk = b.ag; break;
     case GUN_SORUYOR:    buyuk = "Surume bakiliyor..."; break;
-    case GUN_GUNCEL:     buyuk = "En yeni surum yuklu"; renk = C_YESIL; break;
+    case GUN_GUNCEL:     buyuk = "En yeni surum yuklu"; kucuk = "Bu sayfadan cikinca Wi-Fi kapanir"; renk = C_YESIL; break;
     case GUN_YENI_VAR:   snprintf(ek, sizeof ek, "Yeni surum: %d", b.yeniSurum); buyuk = ek; kucuk = b.aciklama; renk = C_SARI; break;
     case GUN_INDIRIYOR:  snprintf(ek, sizeof ek, "Yukleniyor  %%%d", b.yuzde); buyuk = ek; kucuk = "ELEKTRIGI KESME"; break;
     case GUN_BITTI:      buyuk = "Tamam!"; kucuk = "Kart yeniden basliyor"; renk = C_YESIL; break;
@@ -1191,8 +1210,7 @@ static void wifiCiz()
     s.setTextDatum(textdatum_t::middle_right);
     s.setTextColor(a.kayitli ? C_YESIL : C_SOLUK);
     if (a.kayitli || !a.sifreli) s.drawString(a.kayitli ? "KAYITLI" : "SIFRESIZ", k.x + 262, k.y + 17);
-    const int cubuk = a.guc > -55 ? 4 : a.guc > -67 ? 3 : a.guc > -78 ? 2 : 1;
-    for (int c = 0; c < 4; c++) s.fillRect(k.x + 270 + c * 6, k.y + 21 - c * 4, 4, 5 + c * 4, c < cubuk ? C_YESIL : C_CIZGI);
+    sinyalCiz(s, k.x + 270, k.y + 21, a.guc);
   }
   ayarDugmesi(s, K_WF_YENI, "YENILE", C_CIZGI, gunMesgul() ? C_PASIF : C_YAZI);
   ayarDugmesi(s, K_WF_DIGER, "DIGERLERI", C_CIZGI, n > WF_SATIR && !gunMesgul() ? C_YAZI : C_PASIF);
@@ -1582,7 +1600,7 @@ static void ayarDokunma(int x, int y)
 {
   if (geriMi(x, y)) { sayfaAc(S_ANA); return; }
   if (icinde(K_A_KALIB, x, y)) { kalMesaj[0] = 0; sayfaAc(S_KAL_SEC); return; }
-  if (icinde(K_A_GUNC, x, y)) { gunAcik = true; gunGeriDonulenSurum = gunGeriDonulen(); sayfaAc(S_GUNCELLE); return; }
+  if (icinde(K_A_GUNC, x, y)) { gunAcik = true; gunGeriDonulenSurum = gunGeriDonulen(); if (!acikKanal() && !gunGeriDonulenSurum && gunKayitliAgVar()) gunKontrol(); sayfaAc(S_GUNCELLE); return; }
   if (icinde(K_A_GUC, x, y)) { gucSecim = gucSiniri(); gucOnay = 0; sayfaAc(S_GUC); return; }
   if (icinde(K_A_RITIM, x, y)) {
     ritimModuAyarla(!ritimModuAcik());
