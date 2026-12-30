@@ -1,5 +1,5 @@
-surum=23
-boyut=1318592
-sha256=5c9a5a611ea3ad2d968a49704cc6ec84ceb7b71ab4fae68495e2db3faba3f10e
-dosya=havya_23.bin
-aciklama=Wi-Fi durumu, yeni ritim modu
+surum=24
+boyut=1319632
+sha256=8da0cddbe6851fb7dc866ef4ac4e2e6bde7f0407b8589a05b38ff06797011a51
+dosya=havya_24.bin
+aciklama=Uc takili degilken olu taklidi yapan ayi
