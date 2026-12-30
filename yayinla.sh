@@ -23,6 +23,6 @@ printf 'surum=%s\nboyut=%s\nsha256=%s\ndosya=%s\naciklama=%s\n' \
 ls "$d"/havya_*.bin | sort -V | head -n -3 | xargs -r rm      # son uc surum kalir
 cd "$d"
 git add -A
-git -c user.name=yayin -c user.email=yayin@users.noreply.github.com commit -q -m "Surum $surum"
+git -c user.name=yayin -c user.email=yayin@localhost commit -q -m "Surum $surum"
 git push -q origin yayin
 echo "Yayinlandi:"; cat surum.txt
