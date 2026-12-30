@@ -5,7 +5,7 @@
 struct Kutu { int x, y, w, h; };
 
 // Havya durumuna gore cizilen ayi
-enum Ayi : uint8_t { AYI_YOK, AYI_HALTER, AYI_KAYNAKCI, AYI_SOLUKLANAN, AYI_UYUKLAYAN, AYI_KIS_UYKUSU, AYI_OLU_TAKLIDI };
+enum Ayi : uint8_t { AYI_YOK, AYI_HALTER, AYI_KAYNAKCI, AYI_SOLUKLANAN, AYI_UYUKLAYAN, AYI_KIS_UYKUSU, AYI_OLU_TAKLIDI, AYI_GAZETE };
 
 // Bir kanalin ekranda gosterilecek hali
 struct KanalGor {

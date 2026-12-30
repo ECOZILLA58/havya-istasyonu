@@ -156,6 +156,7 @@ static KanalGor kanalOku(int k)
     g.ayi = b.durum == HV_ISINIYOR ? AYI_HALTER
           : b.durum == HV_HAZIR ? AYI_KAYNAKCI
           : b.durum == HV_UC_YOK ? AYI_OLU_TAKLIDI
+          : b.durum == HV_KAPALI ? AYI_GAZETE
           : b.durum != HV_UYKU ? AYI_YOK
           : g.kisUykusu ? AYI_KIS_UYKUSU
           : (b.ritim != 0 || b.sicaklik > HAVYA_UYKU + 20) ? AYI_SOLUKLANAN : AYI_UYUKLAYAN;
@@ -534,6 +535,81 @@ static void oluAyi(LGFX_Sprite &s, int cx, int y, uint16_t zemin)
   }
 }
 
+// 3x5 minik yazi (gazete mansetinde kullanilir): sadece K A P L I harfleri
+static void minikYazi(LGFX_Sprite &s, const char *t, int x, int y, uint16_t renk)
+{
+  for (; *t; t++) {
+    const uint16_t h = *t == 'K' ? 0b101101110101101 : *t == 'A' ? 0b010101111101101 : *t == 'P' ? 0b110101110100100
+                     : *t == 'L' ? 0b100100100100111 : 0;
+    const int g = *t == 'I' ? 1 : 3;
+    if (g == 1) s.drawFastVLine(x, y, 5, renk);
+    else for (int i = 0; i < 15; i++) if (h & (0x4000 >> i)) s.drawPixel(x + i % 3, y + i / 3, renk);
+    x += g + 1;
+  }
+}
+
+// Gazete okuyan ayi (KAPALI). Gozleri satirlari izler, arada sayfa cevirir, gazetenin ustunden bakar. cx: orta, y: zemin
+static void gazeteAyi(LGFX_Sprite &s, int cx, int y, uint16_t zemin)
+{
+  static const uint16_t KAGIT = rgb(0xE9, 0xE4, 0xD6), KAGIT_KOYU = rgb(0xC4, 0xBD, 0xA9), YAZI = rgb(0x6E, 0x6A, 0x60),
+                        KUMAS = rgb(0x8E, 0x2F, 0x3C), KUMAS_KOYU = rgb(0x6B, 0x20, 0x2C);
+  const uint32_t e = millis() % 9000;
+  const bool bakiyor = e >= 6000 && e < 7600;                     // gazeteyi indirip sana bakar
+  const bool ceviriyor = e >= 3600 && e < 4200;
+  const int in = bakiyor ? 4 : 0;
+
+  s.fillEllipse(cx, y - 1, 30, 2, karistir(zemin, TFT_BLACK, 90));
+  s.fillRoundRect(cx - 19, y - 27, 39, 25, 7, KUMAS_KOYU);        // koltugun arkasi
+  s.fillRoundRect(cx - 17, y - 25, 35, 20, 6, KUMAS);
+  for (int i = -1; i <= 1; i += 2) {                              // ayaklar, asagida sallanir
+    const int ay = (i > 0 && ((e / 500) % 4) == 0) ? 1 : 0;
+    s.fillEllipse(cx + i * 7, y - 3 - ay, 4, 3, KURK_KOYU);
+    s.fillCircle(cx + i * 7, y - 3 - ay, 1, BURUN);
+  }
+  const int bx = cx, by = y - 24;                                 // bas
+  for (int i = -1; i <= 1; i += 2) {
+    s.fillCircle(bx + i * 7, by - 6, 3, KURK_KOYU);
+    s.fillCircle(bx + i * 7, by - 6, 1, BURUN);
+  }
+  s.fillEllipse(bx, by, 9, 8, KURK);
+  s.fillEllipse(bx, by + 3, 5, 4, BURUN);
+  s.fillEllipse(bx, by + 1, 2, 1, SIYAH);
+  const bool kirp = (e % 2900) > 2760;                            // goz kirpar
+  const int okur = bakiyor ? 0 : (int)((e / 260) % 4) - 1;        // satir boyunca kayan bakis
+  for (int i = -1; i <= 1; i += 2) {
+    const int gx = bx + i * 5;
+    if (kirp) { s.drawFastHLine(gx - 1, by - 2, 3, SIYAH); continue; }
+    s.fillRect(gx - 1, by - 4, 3, 3, TFT_WHITE);
+    s.fillRect(gx + (okur < 0 ? -1 : okur > 1 ? 1 : 0), by - (bakiyor ? 4 : 3), 1, 2, SIYAH);
+    s.drawRect(gx - 2, by - 5, 5, 5, C_SOLUK);                    // okuma gozlugu
+  }
+  s.drawPixel(bx, by - 3, C_SOLUK); s.drawPixel(bx - 1, by - 3, C_SOLUK); s.drawPixel(bx + 1, by - 3, C_SOLUK);
+
+  for (int i = -1; i <= 1; i += 2) s.fillRoundRect(cx + (i < 0 ? -25 : 17), y - 13, 9, 12, 3, KUMAS_KOYU);   // koltuk kollari
+
+  const int gy = y - 20 + in;                                     // gazete: iki sayfa, ortasi katli
+  const int gh = 16 - in;
+  s.fillRect(cx - 17, gy, 17, gh, KAGIT);
+  s.fillRect(cx, gy + 1, 17, gh - 1, KAGIT);
+  s.drawFastVLine(cx - 1, gy, gh, KAGIT_KOYU);
+  s.drawFastVLine(cx, gy + 1, gh - 1, KAGIT_KOYU);
+  minikYazi(s, "KAPALI", cx - 10, gy + 2, C_KIRMIZI);
+  for (int i = 9; i < gh - 1; i += 2) {                           // satirlar
+    s.drawFastHLine(cx - 15, gy + i, i == 9 ? 12 : 11, YAZI);
+    if (i < 13) s.drawFastHLine(cx + 9, gy + i, 6, YAZI);
+    else        s.drawFastHLine(cx + 2, gy + i, 13, YAZI);
+  }
+  s.fillRect(cx + 2, gy + 9, 5, min(3, gh - 10), KAGIT_KOYU);     // resim
+  if (ceviriyor) {                                                // sayfa sagdan sola doner
+    const float f = (e - 3600) / 600.0f;
+    const int w = (int)(17 * cosf(f * 3.1416f));
+    const int sx = w > 0 ? cx : cx + w, sw = abs(w);
+    s.fillRect(sx, gy - 1, sw, gh, TFT_WHITE);
+    if (sw > 6) for (int i = 3; i < gh - 2; i += 3) s.drawFastHLine(sx + 2, gy + i, sw - 4, KAGIT_KOYU);
+  }
+  for (int i = -1; i <= 1; i += 2) s.fillEllipse(cx + i * 17, gy + gh - 5, 2, 3, KURK_KOYU);   // patiler
+}
+
 // Duruma uygun ayiyi cizer. cx: orta, y: zemin; en fazla 72 x 35 piksel
 static void ayiCiz(LGFX_Sprite &s, Ayi a, int cx, int y, uint16_t zemin)
 {
@@ -541,6 +617,7 @@ static void ayiCiz(LGFX_Sprite &s, Ayi a, int cx, int y, uint16_t zemin)
   else if (a == AYI_HALTER) halterAyi(s, cx, y, zemin);
   else if (a == AYI_KAYNAKCI) kaynakciAyi(s, cx, y, zemin);
   else if (a == AYI_OLU_TAKLIDI) oluAyi(s, cx, y, zemin);
+  else if (a == AYI_GAZETE) gazeteAyi(s, cx, y, zemin);
   else if (a != AYI_YOK)    oturanAyi(s, cx, y, zemin, a);
 }
 
