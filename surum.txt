@@ -1,5 +1,5 @@
-surum=24
-boyut=1319632
-sha256=8da0cddbe6851fb7dc866ef4ac4e2e6bde7f0407b8589a05b38ff06797011a51
-dosya=havya_24.bin
-aciklama=Uc takili degilken olu taklidi yapan ayi
+surum=25
+boyut=1321248
+sha256=a7474946e84dcc90e64eed6e69821973410e1910c2006593a8530b203780138a
+dosya=havya_25.bin
+aciklama=Kapaliyken gazete okuyan ayi
