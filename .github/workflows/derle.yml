@@ -1,0 +1,41 @@
+# main dalina her gonderimde yazilimi derler ve "yayin" dalina koyar.
+# Havya istasyonu guncellemeyi oradan indirir (AYARLAR > GUNCELLE).
+name: Derle ve yayinla
+on:
+  push:
+    branches: [main]
+    paths: ['havya_istasyonu/**', 'yayinla.sh', '.github/workflows/derle.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: yayin
+env:
+  TZ: Europe/Istanbul
+  ESP32: 3.3.8          # PC'deki Arduino IDE ile ayni surumler
+  LOVYANGFX: 1.2.25
+  KART: esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB
+  ADRES: https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-${{ env.ESP32 }}-${{ env.LOVYANGFX }}
+      - name: Araclari kur
+        run: |
+          arduino-cli core update-index --additional-urls "$ADRES"
+          arduino-cli core install "esp32:esp32@$ESP32" --additional-urls "$ADRES"
+          arduino-cli lib install "LovyanGFX@$LOVYANGFX"
+      - name: Derle
+        run: arduino-cli compile --fqbn "$KART" --output-dir cikti havya_istasyonu
+      - name: Yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash yayinla.sh cikti/havya_istasyonu.ino.bin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
